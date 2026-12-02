@@ -116,6 +116,29 @@ fn openai_compatible_splits_large_audio_and_merges_offsets() {
     assert!(reqs.iter().all(|r| r.body.len() < max as usize + 2048));
 }
 
+#[test]
+fn the_language_is_the_one_most_pieces_were_heard_in() {
+    let sent = AtomicUsize::new(0);
+    let server = TestServer::start(move |_| {
+        let language = if sent.fetch_add(1, Ordering::SeqCst) == 0 {
+            "welsh"
+        } else {
+            "english"
+        };
+        Reply::json(
+            200,
+            json!({ "language": language, "segments": [{ "start": 0.5, "end": 1.5, "text": "piece" }] }),
+        )
+    });
+    let pcm = audio(25.0, &[(9.0, 10.5), (19.0, 20.5)]);
+    let cancel = CancelToken::new();
+    let input = AudioInput::new(&pcm, &cancel);
+    let max = 44 + 32_000 * 12;
+    let t = openai::transcribe(&input, &server.base(), KEY, "whisper-1", Some(max)).unwrap();
+    assert_eq!(server.requests().len(), 3);
+    assert_eq!(t.language.as_deref(), Some("en"));
+}
+
 /// A 25 s recording with pauses near 10 s and 20 s, sent as three pieces of
 /// at most 12 s. `status_for` gets the request number (from 1) and returns
 /// the HTTP status to answer it with.
