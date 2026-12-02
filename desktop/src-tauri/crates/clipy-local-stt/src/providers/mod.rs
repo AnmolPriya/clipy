@@ -328,7 +328,7 @@ pub(crate) fn run_in_pieces(
             return Err(failure.into());
         }
     }
-        let mut language: Option<(String, usize)> = None;
+    let mut language: Option<(String, usize)> = None;
     for (heard, count) in languages {
         if language.as_ref().is_none_or(|(_, most)| count > *most) {
             language = Some((heard, count));
