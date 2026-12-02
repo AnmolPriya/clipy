@@ -279,7 +279,9 @@ pub(crate) fn run_in_pieces(
     let plan = plan_chunks(silences, total, &opts);
     let mut pieces = Vec::new();
     let mut gaps = Vec::new();
-    let mut language = None;
+       // Each language a piece was heard in, with how many pieces, in the order
+    // they were first heard.
+    let mut languages: Vec<(String, usize)> = Vec::new();
     let mut first_failure: Option<ProviderError> = None;
     for p in &plan {
         input.cancel.check()?;
@@ -298,8 +300,11 @@ pub(crate) fn run_in_pieces(
         );
         match run(wav, p.extract_dur_sec) {
             Ok(out) => {
-                if language.is_none() {
-                    language = out.language;
+                                if let Some(heard) = out.language {
+                    match languages.iter_mut().find(|(seen, _)| *seen == heard) {
+                        Some((_, count)) => *count += 1,
+                        None => languages.push((heard, 1)),
+                    }
                 }
                 pieces.push(PieceResult {
                     plan: *p,
@@ -325,7 +330,20 @@ pub(crate) fn run_in_pieces(
             return Err(failure.into());
         }
     }
-    Ok((merge_pieces(&pieces), language, gaps))
+        // The language most pieces were heard in, not just the first: one short
+    // or noisy piece is easily misheard. A tie goes to the language heard
+    // first, as `runInPieces` does in common.ts.
+    let mut language: Option<(String, usize)> = None;
+    for (heard, count) in languages {
+        if language.as_ref().is_none_or(|(_, most)| count > *most) {
+            language = Some((heard, count));
+        }
+    }
+    Ok((
+        merge_pieces(&pieces),
+        language.map(|(heard, _)| heard),
+        gaps,
+    ))
 }
 
 /// A provider that only returned plain text: one segment over the speech in the piece.
