@@ -279,7 +279,7 @@ pub(crate) fn run_in_pieces(
     let plan = plan_chunks(silences, total, &opts);
     let mut pieces = Vec::new();
     let mut gaps = Vec::new();
-       // Each language a piece was heard in, with how many pieces, in the order
+        // Each language a piece was heard in, with how many pieces, in the order
     // they were first heard.
     let mut languages: Vec<(String, usize)> = Vec::new();
     let mut first_failure: Option<ProviderError> = None;
@@ -331,8 +331,8 @@ pub(crate) fn run_in_pieces(
         }
     }
         // The language most pieces were heard in, not just the first: one short
-    // or noisy piece is easily misheard. A tie goes to the language heard
-    // first, as `runInPieces` does in common.ts.
+       // or noisy piece is easily misheard. A tie goes to the language heard
+       // first, as `runInPieces` does in common.ts.
     let mut language: Option<(String, usize)> = None;
     for (heard, count) in languages {
         if language.as_ref().is_none_or(|(_, most)| count > *most) {
